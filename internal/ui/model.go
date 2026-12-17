@@ -9,6 +9,7 @@ import (
 	"git-glance/internal/git"
 	"git-glance/internal/model"
 	"git-glance/internal/scan"
+	"git-glance/internal/state"
 
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/textinput"
@@ -62,6 +63,8 @@ type Model struct {
 
 	tree      bool            // tree view grouped by directory instead of a flat list
 	collapsed map[string]bool // collapsed directories in tree view, by path
+	st        state.State     // persisted preferences; save writes them back
+	save      func(state.State)
 
 	filter  string
 	input   textinput.Model
@@ -94,6 +97,8 @@ func NewModel(root string) Model {
 		root:      root,
 		selected:  map[string]bool{},
 		collapsed: map[string]bool{},
+		st:        state.State{Collapsed: map[string][]string{}},
+		save:      func(s state.State) { s.Save() },
 		input:     in,
 		spin:      sp,
 		busy:      "scanning…",
@@ -101,6 +106,45 @@ func NewModel(root string) Model {
 		width:     80,
 		height:    24,
 	}
+}
+
+// Restore applies previously persisted UI preferences (view mode and
+// collapsed directories) for the model's scan root.
+func (m *Model) Restore(st state.State) {
+	m.st = st
+	m.tree = st.View == "tree"
+	m.collapsed = map[string]bool{}
+	for _, p := range st.Collapsed[m.root] {
+		m.collapsed[p] = true
+	}
+	m.clampCursor()
+}
+
+// persist saves the current view preferences for the model's scan root.
+func (m Model) persist() {
+	if m.save == nil {
+		return
+	}
+	m.st.View = "list"
+	if m.tree {
+		m.st.View = "tree"
+	}
+	paths := make([]string, 0, len(m.collapsed))
+	for p, on := range m.collapsed {
+		if on {
+			paths = append(paths, p)
+		}
+	}
+	sort.Strings(paths)
+	if m.st.Collapsed == nil {
+		m.st.Collapsed = map[string][]string{}
+	}
+	if len(paths) == 0 {
+		delete(m.st.Collapsed, m.root)
+	} else {
+		m.st.Collapsed[m.root] = paths
+	}
+	m.save(m.st)
 }
 
 // withSpinner starts the status bar spinner if it is not running yet.
@@ -178,6 +222,7 @@ func (m *Model) clampCursor() {
 func (m *Model) toggleDir(path string) {
 	m.collapsed[path] = !m.collapsed[path]
 	m.clampCursor()
+	m.persist()
 }
 
 // rows returns the visible rows: repository rows in list view, or

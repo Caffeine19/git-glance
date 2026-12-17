@@ -306,7 +306,7 @@ func (m Model) colWidths(rows []row) colWidths {
 
 const (
 	keyHints    = " j/k move · g/G first/last · space select · enter detail · t tree · p pull · P push · o open · r refresh · / filter · q quit"
-	treeHints   = " j/k move · g/G first/last · space sel/fold · enter detail/fold · t list · p pull · P push · o open · r refresh · / filter · q quit"
+	treeHints   = " j/k move · g/G first/last · h/l fold/open · space sel/fold · enter detail/fold · t list · p pull · P push · o open · r refresh · / filter · q quit"
 	searchHints = " enter apply · esc clear"
 )
 

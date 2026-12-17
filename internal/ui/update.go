@@ -163,6 +163,17 @@ func (m Model) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "t":
 		m.tree = !m.tree
 		m.clampCursor()
+		m.persist()
+	case "l", "right":
+		// Expand the folder under the cursor in tree view.
+		if r, ok := m.cursorRow(); ok && r.dir && m.collapsed[r.path] {
+			m.toggleDir(r.path)
+		}
+	case "h", "left":
+		// Collapse the folder under the cursor in tree view.
+		if r, ok := m.cursorRow(); ok && r.dir && !m.collapsed[r.path] {
+			m.toggleDir(r.path)
+		}
 	case "p", "P":
 		action := "pull"
 		if msg.String() == "P" {

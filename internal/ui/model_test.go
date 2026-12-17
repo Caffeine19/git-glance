@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"git-glance/internal/model"
+	"git-glance/internal/state"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -14,6 +16,7 @@ import (
 func testModel(names ...string) Model {
 	m := NewModel("/repos")
 	m.busy = ""
+	m.save = nil // never touch the real state file in tests
 	for _, n := range names {
 		m.repos = append(m.repos, model.Repo{Path: "/repos/" + n, Name: n, Branch: "main"})
 	}
@@ -240,5 +243,72 @@ func TestRowsSpanFullWidth(t *testing.T) {
 		if w := lipgloss.Width(lines[i]); w != 100 {
 			t.Errorf("%s width = %d, want 100 (full width)", want, w)
 		}
+	}
+}
+
+func TestTreeHLKeys(t *testing.T) {
+	m := NewModel("/repos")
+	m.busy = ""
+	m.save = nil
+	m.repos = []model.Repo{
+		{Path: "/repos/work/a", Name: "a", Branch: "main"},
+		{Path: "/repos/work/b", Name: "b", Branch: "main"},
+	}
+	m.applyFilter()
+	m.tree = true
+
+	if rows := m.rows(); len(rows) != 3 || !rows[0].dir {
+		t.Fatalf("rows = %+v, want dir work + 2 repos", rows)
+	}
+
+	// h on an open folder folds it; the cursor stays on the folder.
+	m = press(t, m, runeKey('h'))
+	rows := m.rows()
+	if len(rows) != 1 || !m.collapsed["/repos/work"] {
+		t.Errorf("after h: rows = %+v, want folded dir work", rows)
+	}
+	if r, ok := m.cursorRow(); !ok || !r.dir {
+		t.Errorf("cursor row = %+v, want the folder", r)
+	}
+
+	// l unfolds it again.
+	m = press(t, m, runeKey('l'))
+	if rows := m.rows(); len(rows) != 3 || m.collapsed["/repos/work"] {
+		t.Errorf("after l: rows = %+v, want unfolded tree", rows)
+	}
+
+	// h/l on a repository row do nothing.
+	m.cursor = 1
+	m = press(t, m, runeKey('h'))
+	if rows := m.rows(); len(rows) != 3 {
+		t.Errorf("h on repo row should be a no-op, got %+v", rows)
+	}
+}
+
+func TestPersistViewAndCollapse(t *testing.T) {
+	var saved state.State
+	m := testModel("alpha", "beta")
+	m.save = func(s state.State) { saved = s }
+
+	// Switch to tree view and fold a directory: both changes are saved.
+	m = press(t, m, runeKey('t'))
+	m.tree = true
+	m.toggleDir("/repos/work")
+
+	if saved.View != "tree" {
+		t.Errorf("saved view = %q, want tree", saved.View)
+	}
+	if !slices.Contains(saved.Collapsed["/repos"], "/repos/work") {
+		t.Errorf("saved collapsed = %v, want /repos/work", saved.Collapsed)
+	}
+
+	// A fresh model restores the persisted preferences.
+	m2 := testModel("alpha", "beta")
+	m2.Restore(saved)
+	if !m2.tree {
+		t.Error("restore should bring back tree view")
+	}
+	if !m2.collapsed["/repos/work"] {
+		t.Error("restore should bring back collapsed directories")
 	}
 }
