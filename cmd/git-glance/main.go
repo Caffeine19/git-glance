@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"git-glance/internal/config"
 	"git-glance/internal/state"
 	"git-glance/internal/ui"
 
@@ -38,6 +39,7 @@ func main() {
 	}
 
 	m := ui.NewModel(abs)
+	m.SetNerdFont(config.Load().NerdFont)
 	m.Restore(state.Load())
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {

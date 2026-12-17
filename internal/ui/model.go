@@ -66,6 +66,8 @@ type Model struct {
 	st        state.State     // persisted preferences; save writes them back
 	save      func(state.State)
 
+	nerd bool // render icons with Nerd Font glyphs (opt-in via config)
+
 	filter  string
 	input   textinput.Model
 	editing bool
@@ -118,6 +120,13 @@ func (m *Model) Restore(st state.State) {
 		m.collapsed[p] = true
 	}
 	m.clampCursor()
+}
+
+// SetNerdFont toggles Nerd Font glyphs for UI icons. Off by default:
+// without a patched font the private-use glyphs render as missing
+// characters.
+func (m *Model) SetNerdFont(on bool) {
+	m.nerd = on
 }
 
 // persist saves the current view preferences for the model's scan root.

@@ -183,6 +183,35 @@ func lastLine(view string) string {
 	return lines[len(lines)-1]
 }
 
+func TestNerdFontIcons(t *testing.T) {
+	m := NewModel("/repos")
+	m.busy = ""
+	m.repos = []model.Repo{{Path: "/repos/work/a", Name: "a", Branch: "main", Dirty: 1}}
+	m.applyFilter()
+
+	if got := m.statusLabel(m.repos[0]); got != "● dirty" {
+		t.Errorf("default status = %q, want plain glyphs", got)
+	}
+
+	m.SetNerdFont(true)
+	if want := string(rune(0xF069)) + " dirty"; m.statusLabel(m.repos[0]) != want {
+		t.Errorf("nerd status = %q, want %q", m.statusLabel(m.repos[0]), want)
+	}
+
+	m.tree = true
+	rows := m.rows()
+	if len(rows) != 2 || !rows[0].dir {
+		t.Fatalf("tree rows = %+v, want directory and repo", rows)
+	}
+	if want := string(rune(0xF078)) + " " + string(rune(0xF07B)) + " work (1)"; m.rowTexts(rows[0])[0] != want {
+		t.Errorf("expanded dir row = %q, want %q", m.rowTexts(rows[0])[0], want)
+	}
+	m.toggleDir(rows[0].path)
+	if want := string(rune(0xF054)) + " " + string(rune(0xF07B)) + " work (1)"; m.rowTexts(m.rows()[0])[0] != want {
+		t.Errorf("collapsed dir row = %q, want %q", m.rowTexts(m.rows()[0])[0], want)
+	}
+}
+
 func TestTreeView(t *testing.T) {
 	m := NewModel("/repos")
 	m.busy = ""

@@ -38,7 +38,22 @@ git-glance ~/Code     # scan a specific directory
 
 ## Columns
 
-`REPO` repository name · `BRANCH` branch · `DIRTY` number of uncommitted files (including untracked) · `SYNC` `↑unpushed ↓behind` (`—` means no upstream) · `LAST` last commit time · `STATUS` status icon: `○ clean` / `● dirty` / `↑ unpushed` / `↓ behind` / `↕ diverged` / `! error` · `PATH` full repository path (fills the remaining width; the table spans the whole terminal)
+`REPO` repository name · `BRANCH` branch · `DIRTY` number of uncommitted files (including untracked) · `SYNC` `↑unpushed ↓behind` (`—` means no upstream) · `LAST` last commit time · `STATUS` status icon: `○ clean` / `● dirty` / `↑ unpushed` / `↓ behind` / `↕ diverged` / `! error` (Nerd Font variants with `nerdFont` enabled, see [Configuration](#configuration)) · `PATH` full repository path (fills the remaining width; the table spans the whole terminal)
+
+## Configuration
+
+An optional JSON config file (a missing file simply means defaults):
+
+- Linux and macOS: `$XDG_CONFIG_HOME/git-glance/config.json`, defaulting to `~/.config/git-glance/config.json` — XDG on macOS too, following bat and yazi
+- Windows: `%APPDATA%\git-glance\config.json`
+
+```json
+{
+  "nerdFont": true
+}
+```
+
+- **`nerdFont`** (default `false`): render UI icons as [Nerd Font](https://www.nerdfonts.com/) glyphs — status icons become check / asterisk / fork / arrow / warning icons, and the tree chevrons and folder markers are upgraded too. Only enable this when the terminal font is a Nerd Font patched font, otherwise the glyphs render as missing-character boxes. The `↑`/`↓` sync counts and `—` placeholders stay standard Unicode either way.
 
 ## Behavior notes
 

@@ -97,7 +97,7 @@ func (m Model) detailView() string {
 	if !r.LastCommit.IsZero() {
 		commit = fmt.Sprintf("%s · %s %s", relTime(r.LastCommit), r.CommitHash, r.Subject)
 	}
-	state := statusLabel(r)
+	state := m.statusLabel(r)
 
 	lines := []string{
 		titleStyle.Render(" "+r.Name+" ") + "  " + dimStyle.Render(r.Path),
@@ -238,14 +238,15 @@ func (m Model) renderRow(r row, cw colWidths, isCursor bool) string {
 func (m Model) rowTexts(r row) [7]string {
 	indent := strings.Repeat("    ", r.depth)
 	if r.dir {
-		arrow := "▸"
+		arrow := m.icon("▸", iconChevRight)
+		prefix := m.icon("", iconFolder+" ")
 		if !m.collapsed[r.path] {
-			arrow = "▾"
+			arrow = m.icon("▾", iconChevDown)
 		}
 		// Directory rows are pure folders: only the name and the number
 		// of repositories below them.
 		return [7]string{
-			fmt.Sprintf("%s%s %s (%d)", indent, arrow, r.name, r.count),
+			fmt.Sprintf("%s%s %s (%d)", indent, arrow, prefix+r.name, r.count),
 			"", "", "", "", "", "",
 		}
 	}
@@ -256,7 +257,7 @@ func (m Model) rowTexts(r row) [7]string {
 		fmt.Sprint(repo.Dirty),
 		syncLabel(repo),
 		relTime(repo.LastCommit),
-		statusLabel(repo),
+		m.statusLabel(repo),
 		repo.Path,
 	}
 }
@@ -374,24 +375,49 @@ func syncLabel(r model.Repo) string {
 	return fmt.Sprintf("↑%d ↓%d", r.Ahead, r.Behind)
 }
 
-func statusLabel(r model.Repo) string {
+// Nerd Font icon code points, kept as numeric runes so this source stays
+// ASCII and renders identically in any editor; the glyphs themselves only
+// exist in Nerd Font patched fonts.
+const (
+	iconWarn      = string(rune(0xF071)) // exclamation triangle
+	iconClock     = string(rune(0xF017)) // clock (busy)
+	iconAsterisk  = string(rune(0xF069)) // asterisk (dirty)
+	iconFork      = string(rune(0xF126)) // code fork (diverged)
+	iconArrowUp   = string(rune(0xF062)) // arrow up
+	iconArrowDown = string(rune(0xF063)) // arrow down
+	iconCheck     = string(rune(0xF00C)) // check (clean)
+	iconChevRight = string(rune(0xF054)) // chevron right (collapsed)
+	iconChevDown  = string(rune(0xF078)) // chevron down (expanded)
+	iconFolder    = string(rune(0xF07B)) // folder
+)
+
+// icon renders a UI glyph: the Nerd Font variant when enabled, the plain
+// Unicode one otherwise.
+func (m Model) icon(plain, nerd string) string {
+	if m.nerd {
+		return nerd
+	}
+	return plain
+}
+
+func (m Model) statusLabel(r model.Repo) string {
 	switch {
 	case r.Err != nil:
-		return "! error"
+		return m.icon("!", iconWarn) + " error"
 	case r.Loading:
 		return "… loading"
 	case r.Busy:
-		return "» busy"
+		return m.icon("»", iconClock) + " busy"
 	case r.Dirty > 0:
-		return "● dirty"
+		return m.icon("●", iconAsterisk) + " dirty"
 	case r.Ahead > 0 && r.Behind > 0:
-		return "↕ diverged"
+		return m.icon("↕", iconFork) + " diverged"
 	case r.Ahead > 0:
-		return "↑ unpushed"
+		return m.icon("↑", iconArrowUp) + " unpushed"
 	case r.Behind > 0:
-		return "↓ behind"
+		return m.icon("↓", iconArrowDown) + " behind"
 	default:
-		return "○ clean"
+		return m.icon("○", iconCheck) + " clean"
 	}
 }
 
