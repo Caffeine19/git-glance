@@ -4,6 +4,8 @@ A terminal tool for glancing at the git status of many repositories at once: it 
 
 Written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea). It shells out to the system `git` command (rather than the go-git library), so SSH keys, credential helpers, and proxy configuration behave exactly as they do in your terminal.
 
+![git-glance showing the status of many repositories at once](docs/screenshot.png)
+
 ## Build
 
 ```sh
